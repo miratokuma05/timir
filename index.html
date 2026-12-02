@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="sah">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тимир — Кыһыҥҥы олох | Симулятор выживания</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body {
+    width: 100%; min-height: 100%;
+    background: #0e1620;
+    font-family: 'Segoe UI', 'Georgia', serif;
+    color: #e8e2d4;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 14px;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(120,150,190,0.12), transparent 60%),
+      radial-gradient(ellipse at 80% 90%, rgba(80,110,150,0.10), transparent 60%);
+    min-height: 100vh;
+  }
+
+  #app {
+    max-width: 980px; width: 100%;
+    background: linear-gradient(180deg, #1b2634 0%, #141c26 100%);
+    border: 1px solid #3a4d63;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ===== Шапка ===== */
+  header {
+    padding: 18px 24px 14px;
+    background: linear-gradient(180deg, #24344a, #1a2636);
+    border-bottom: 1px solid #3a4d63;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    justify-content: space-between;
+  }
+  .titleBlock h1 {
+    font-size: 1.7rem; font-weight: 800; letter-spacing: 0.5px;
+    color: #ffd88a;
+    text-shadow: 0 2px 8px rgba(255,180,60,0.25);
+  }
+  .titleBlock p {
+    font-size: 0.85rem; color: #8fa8c0; margin-top: 2px;
+    letter-spacing: 0.3px;
+  }
+  .dayBlock {
+    background: #0f1a26;
+    border: 1px solid #3a5a7a;
+    border-radius: 12px;
+    padding: 8px 18px;
+    text-align: center;
+  }
+  .dayBlock .lbl { font-size: 0.7rem; color: #7f9ab5; text-transform: uppercase; letter-spacing: 1px; }
+  .dayBlock .val { font-size: 1.3rem; font-weight: 800; color: #ffd88a; }
+
+  /* ===== Статы ===== */
+  #stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    padding: 16px 20px;
+    background: #131b25;
+    border-bottom: 1px solid #2a3a4d;
+  }
+  .stat {
+    background: #1a2532;
+    border: 1px solid #2e4258;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .stat.danger { border-color: #b84a4a; background: #2a1a1a; animation: pulseDanger 1.2s infinite; }
+  @keyframes pulseDanger {
+    0%,100% { box-shadow: 0 0 0 0 rgba(220,60,60,0); }
+    50% { box-shadow: 0 0 0 3px rgba(220,60,60,0.25); }
+  }
+  .stat .icon { font-size: 1.5rem; width: 28px; text-align: center; }
+  .stat .info { flex: 1; min-width: 0; }
+  .stat .name { font-size: 0.72rem; color: #8fa8c0; text-transform: uppercase; letter-spacing: 0.6px; }
+  .stat .barBg {
+    height: 8px; background: #0e1620; border-radius: 5px;
+    margin-top: 4px; overflow: hidden;
+  }
+  .stat .barFill {
+    height: 100%; border-radius: 5px; transition: width 0.35s ease;
+  }
+  .stat .num {
+    font-size: 0.95rem; font-weight: 700; color: #e8e2d4;
+    margin-top: 2px;
+  }
+  .stat .num small { color: #7f9ab5; font-weight: 500; }
+
+  /* Цвета полос */
+  .fill-wood    { background: linear-gradient(90deg, #b5813c, #e0a95a); }
+  .fill-food    { background: linear-gradient(90deg, #a84a4a, #e07070); }
+  .fill-warm    { background: linear-gradient(90deg, #c86a2a, #ffaa4a); }
+  .fill-health  { background: linear-gradient(90deg, #4a9a5a, #7adb8a); }
+
+  /* ===== Сцена ===== */
+  #scene {
+    position: relative;
+    height: 200px;
+    background: linear-gradient(180deg, #0b1420 0%, #16222f 60%, #1d2a38 100%);
+    overflow: hidden;
+    border-bottom: 1px solid #2a3a4d;
+  }
+  .snow { position: absolute; inset: 0; pointer-events: none; }
+  .snowflake {
+    position: absolute; top: -10px;
+    color: rgba(220,235,255,0.7);
+    animation: fall linear infinite;
+    font-size: 10px;
+  }
+  @keyframes fall {
+    to { transform: translateY(220px) rotate(360deg); opacity: 0.2; }
+  }
+  #yurt {
+    position: absolute; bottom: 18px; left: 50%;
+    transform: translateX(-50%);
+    width: 220px; height: 130px;
+    transition: filter 0.4s;
+  }
+  #yurt svg { width: 100%; height: 100%; }
+  .fire-glow {
+    position: absolute; bottom: 18px; left: 50%;
+    width: 260px; height: 120px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at 50% 100%, rgba(255,150,40,0.35), transparent 70%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .fire-glow.active { opacity: 1; animation: fireFlicker 1.3s infinite alternate; }
+  @keyframes fireFlicker {
+    from { opacity: 0.65; }
+    to   { opacity: 1; }
+  }
+  .moon {
+    position: absolute; top: 22px; right: 48px;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f4f0d8, #c9c4a4);
+    box-shadow: 0 0 30px rgba(240,240,200,0.35);
+  }
+
+  /* ===== Действия ===== */
+  #actions {
+    padding: 16px 20px 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+  .actionBtn {
+    background: linear-gradient(180deg, #2a3d54, #1e2c3d);
+    border: 1px solid #3f5a78;
+    border-radius: 14px;
+    padding: 13px 14px;
+    color: #e8e2d4;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.08s, box-shadow 0.12s, border-color 0.15s, background 0.15s;
+    position: relative;
+    display: flex; align-items: center; gap: 10px;
+    font-family: inherit;
+  }
+  .actionBtn:hover:not(:disabled) {
+    border-color: #ffd88a;
+    background: linear-gradient(180deg, #32485f, #243447);
+    box-shadow: 0 4px 16px rgba(255,180,60,0.15);
+  }
+  .actionBtn:active:not(:disabled) { transform: translateY(2px); }
+  .actionBtn:disabled {
+    opacity: 0.4; cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+  .actionBtn .aIcon { font-size: 1.6rem; width: 34px; text-align: center; }
+  .actionBtn .aInfo { flex: 1; min-width: 0; }
+  .actionBtn .aName { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.2px; }
+  .actionBtn .aCost {
+    font-size: 0.72rem; color: #9fb4c9; margin-top: 2px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .actionBtn .aCost span { white-space: nowrap; }
+  .actionBtn .aCost .req { color: #ff9a6a; }
+  .actionBtn .aCost .ok { color: #7adb8a; }
+
+  /* ===== Лог ===== */
+  #logWrap {
+    padding: 4px 20px 18px;
+  }
+  #logTitle {
+    font-size: 0.78rem; color: #7f9ab5; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 6px; padding-left: 2px;
+  }
+  #log {
+    background: #0d151e;
+    border: 1px solid #2a3a4d;
+    border-radius: 12px;
+    padding: 12px 14px;
+    height: 150px;
+    overflow-y: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    scroll-behavior: smooth;
+  }
+  #log::-webkit-scrollbar { width: 8px; }
+  #log::-webkit-scrollbar-thumb { background: #2e4258; border-radius: 4px; }
+  .logLine { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .logLine:last-child { border-bottom: none; }
+  .logLine .t { color: #5f7a94; font-size: 0.75rem; margin-right: 8px; }
+  .logLine.good .m { color: #7adb8a; }
+  .logLine.bad  .m { color: #ff8080; }
+  .logLine.warn .m { color: #ffc46a; }
+  .logLine.info .m { color: #9fc4e8; }
+
+  /* ===== Итоговый экран ===== */
+  #overlay {
+    position: absolute; inset: 0; z-index: 100;
+    background: rgba(6,10,16,0.92);
+    backdrop-filter: blur(6px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 30px;
+    border-radius: 20px;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 {
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  #overlay.win h2 { color: #ffd88a; text-shadow: 0 0 24px rgba(255,180,60,0.5); }
+  #overlay.lose h2 { color: #ff7070; text-shadow: 0 0 24px rgba(255,60,60,0.4); }
+  #overlay p { color: #b8c8d8; max-width: 460px; line-height: 1.6; margin-bottom: 22px; font-size: 1rem; }
+  #overlay .sumStats {
+    display: flex; gap: 26px; margin-bottom: 26px; flex-wrap: wrap; justify-content: center;
+  }
+  #overlay .sumItem { display: flex; flex-direction: column; gap: 3px; }
+  #overlay .sumItem .v { font-size: 1.8rem; font-weight: 900; color: #ffd88a; }
+  #overlay .sumItem .k { font-size: 0.72rem; color: #7f9ab5; text-transform: uppercase; letter-spacing: 1px; }
+  .bigBtn {
+    background: linear-gradient(180deg, #e0a95a, #c08a3a);
+    color: #1a1208;
+    border: none; border-radius: 14px;
+    padding: 14px 44px;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: 0.5px;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 5px 0 #8a6020, 0 8px 20px rgba(0,0,0,0.5);
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .bigBtn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #8a6020, 0 10px 24px rgba(0,0,0,0.6); }
+  .bigBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a6020; }
+
+  /* ===== Тост ===== */
+  #toast {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: rgba(20,30,42,0.95);
+    border: 1px solid #ffd88a;
+    color: #ffd88a;
+    padding: 10px 24px; border-radius: 30px;
+    font-weight: 700; font-size: 0.95rem;
+    opacity: 0; transition: all 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+    pointer-events: none; z-index: 200;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 560px) {
+    header { padding: 14px 16px 10px; }
+    .titleBlock h1 { font-size: 1.3rem; }
+    #stats { grid-template-columns: 1fr 1fr; padding: 12px; gap: 8px; }
+    .stat { padding: 8px; }
+    .stat .name { font-size: 0.65rem; }
+    #actions { grid-template-columns: 1fr; padding: 12px; }
+    #scene { height: 160px; }
+    #yurt { width: 170px; height: 100px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Шапка -->
+  <header>
+    <div class="titleBlock">
+      <h1>Тимир — Кыһыҥҥы олох</h1>
+      <p>Саха былыргы олоҕун симулятора · Кыһынна ғына өлүмэ</p>
+    </div>
+    <div class="dayBlock">
+      <div class="lbl">Күн</div>
+      <div class="val" id="dayVal">1</div>
+    </div>
+  </header>
+
+  <!-- Статы -->
+  <div id="stats">
+    <div class="stat" id="statWood">
+      <div class="icon">🪵</div>
+      <div class="info">
+        <div class="name">Мас (дрова)</div>
+        <div class="barBg"><div class="barFill fill-wood" id="barWood" style="width:50%"></div></div>
+        <div class="num"><span id="valWood">20</span> <small>/ 100</small></div>
+      </div>
+    </div>
+    <div class="stat" id="statFood">
+      <div class="icon">🍖</div>
+      <div class="info">
+        <div class="name">Ас (еда)</div>
+        <div class="barBg"><div class="barFill fill-food" id="barFood" style="width:50%"></div></div>
+        <div class="num"><span id="valFood">20</span> <small>/ 100</small></div>
+      </div>
+    </div>
+    <div class="stat" id="statWarm">
+      <div class="icon">🔥</div>
+      <div class="info">
+        <div class="name">Сылаас (тепло)</div>
+        <div class="barBg"><div class="barFill fill-warm" id="barWarm" style="width:100%"></div></div>
+        <div class="num"><span id="valWarm">100</span> <small>/ 100</small></div>
+      </div>
+    </div>
+    <div class="stat" id="statHealth">
+      <div class="icon">❤️</div>
+      <div class="info">
+        <div class="name">Дьылҕа (здоровье)</div>
+        <div class="barBg"><div class="barFill fill-health" id="barHealth" style="width:100%"></div></div>
+        <div class="num"><span id="valHealth">100</span> <small>/ 100</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Сцена -->
+  <div id="scene">
+    <div class="snow" id="snowLayer"></div>
+    <div class="moon"></div>
+    <div class="fire-glow" id="fireGlow"></div>
+    <div id="yurt">
+      <svg viewBox="0 0 220 130" xmlns="http://www.w3.org/2000/svg">
+        <!-- Сугун (юрта) — конус -->
+        <polygon points="110,10 20,120 200,120" fill="#4a3a2a" stroke="#2a1f15" stroke-width="2"/>
+        <polygon points="110,18 30,116 190,116" fill="#5a4632" opacity="0.5"/>
+        <!-- Дверь -->
+        <rect x="92" y="88" width="36" height="32" rx="3" fill="#2a1f15" stroke="#1a120a" stroke-width="2"/>
+        <rect x="96" y="92" width="28" height="24" rx="2" fill="#3a2a1a"/>
+        <!-- Орнамент -->
+        <path d="M110 30 L118 48 L102 48 Z" fill="#8a6a3a" opacity="0.7"/>
+        <circle cx="110" cy="60" r="6" fill="none" stroke="#8a6a3a" stroke-width="2" opacity="0.7"/>
+        <!-- Дым -->
+        <ellipse cx="110" cy="8" rx="14" ry="6" fill="rgba(200,200,210,0.15)"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Действия -->
+  <div id="actions">
+    <button class="actionBtn" id="btnWood">
+      <div class="aIcon">🪓</div>
+      <div class="aInfo">
+        <div class="aName">Мас кэрт</div>
+        <div class="aCost"><span>Энергия: 10</span> <span class="ok">+15 мас</span></div>
+      </div>
+    </button>
+    <button class="actionBtn" id="btnHunt">
+      <div class="aIcon">🏹</div>
+      <div class="aInfo">
+        <div class="aName">Булут (охота)</div>
+        <div class="aCost"><span>Энергия: 20</span> <span class="ok">+20 ас</span></div>
+      </div>
+    </button>
+    <button class="actionBtn" id="btnBuild">
+      <div class="aIcon">🏠</div>
+      <div class="aInfo">
+        <div class="aName">Дьиэ тутуу</div>
+        <div class="aCost"><span class="req">Мас: 30</span> <span class="ok">+сылаас</span></div>
+      </div>
+    </button>
+    <button class="actionBtn" id="btnUpgrade">
+      <div class="aIcon">🔨</div>
+      <div class="aInfo">
+        <div class="aName">Дьиэни тупсар</div>
+        <div class="aCost"><span class="req">Мас: 50</span> <span class="ok">+50 сылаас</span></div>
+      </div>
+    </button>
+    <button class="actionBtn" id="btnEat">
+      <div class="aIcon">🍲</div>
+      <div class="aInfo">
+        <div class="aName">Аһаа</div>
+        <div class="aCost"><span class="req">Ас: 15</span> <span class="ok">+30 дьылҕа</span></div>
+      </div>
+    </button>
+    <button class="actionBtn" id="btnRest">
+      <div class="aIcon">😴</div>
+      <div class="aInfo">
+        <div class="aName">Сынньан</div>
+        <div class="aCost"><span>Энергия: +30</span> <span class="req">Ас: 5</span></div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Лог -->
+  <div id="logWrap">
+    <div id="logTitle">Күннээҕи сурук</div>
+    <div id="log"></div>
+  </div>
+
+  <!-- Тост -->
+  <div id="toast"></div>
+
+  <!-- Оверлей -->
+  <div id="overlay" class="hidden">
+    <h2 id="ovTitle">—</h2>
+    <p id="ovText">—</p>
+    <div class="sumStats">
+      <div class="sumItem"><span class="v" id="ovDays">0</span><span class="k">Күн</span></div>
+      <div class="sumItem"><span class="v" id="ovWood">0</span><span class="k">Мас</span></div>
+      <div class="sumItem"><span class="v" id="ovFood">0</span><span class="k">Ас</span></div>
+      <div class="sumItem"><span class="v" id="ovHouse">0</span><span class="k">Дьиэ таһыма</span></div>
+    </div>
+    <button class="bigBtn" id="ovBtn">Саҥаттан оонньоо</button>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==================== СОСТОЯНИЕ ====================
+  const MAX = 100;
+  const MAX_DAYS = 15;
+
+  let S = null;
+
+  function newState() {
+    return {
+      day: 1,
+      wood: 20,
+      food: 20,
+      warm: 100,
+      health: 100,
+      energy: 100,
+      houseLevel: 0,      // 0 — суох, 1 — балаҕан, 2 — дьиэ, 3 — улахан дьиэ
+      over: false,
+      win: false,
+      // суммарные показатели для итогов
+      totalWood: 0,
+      totalFood: 0
+    };
+  }
+
+  // ==================== DOM ====================
+  const el = {
+    dayVal: document.getElementById('dayVal'),
+    valWood: document.getElementById('valWood'),
+    valFood: document.getElementById('valFood'),
+    valWarm: document.getElementById('valWarm'),
+    valHealth: document.getElementById('valHealth'),
+    barWood: document.getElementById('barWood'),
+    barFood: document.getElementById('barFood'),
+    barWarm: document.getElementById('barWarm'),
+    barHealth: document.getElementById('barHealth'),
+    statWarm: document.getElementById('statWarm'),
+    statHealth: document.getElementById('statHealth'),
+    log: document.getElementById('log'),
+    overlay: document.getElementById('overlay'),
+    ovTitle: document.getElementById('ovTitle'),
+    ovText: document.getElementById('ovText'),
+    ovDays: document.getElementById('ovDays'),
+    ovWood: document.getElementById('ovWood'),
+    ovFood: document.getElementById('ovFood'),
+    ovHouse: document.getElementById('ovHouse'),
+    ovBtn: document.getElementById('ovBtn'),
+    toast: document.getElementById('toast'),
+    fireGlow: document.getElementById('fireGlow'),
+    yurt: document.getElementById('yurt'),
+    snowLayer: document.getElementById('snowLayer')
+  };
+
+  const btn = {
+    wood: document.getElementById('btnWood'),
+    hunt: document.getElementById('btnHunt'),
+    build: document.getElementById('btnBuild'),
+    upgrade: document.getElementById('btnUpgrade'),
+    eat: document.getElementById('btnEat'),
+    rest: document.getElementById('btnRest')
+  };
+
+  // ==================== СНЕГ ====================
+  function initSnow() {
+    const layer = el.snowLayer;
+    layer.innerHTML = '';
+    for (let i = 0; i < 40; i++) {
+      const f = document.createElement('div');
+      f.className = 'snowflake';
+      f.textContent = Math.random() < 0.5 ? '❄' : '•';
+      f.style.left = Math.random() * 100 + '%';
+      f.style.fontSize = (6 + Math.random() * 12) + 'px';
+      f.style.opacity = 0.3 + Math.random() * 0.6;
+      f.style.animationDuration = (5 + Math.random() * 8) + 's';
+      f.style.animationDelay = (Math.random() * 8) + 's';
+      layer.appendChild(f);
+    }
+  }
+
+  // ==================== ЛОГ ====================
+  function addLog(msg, type = 'info') {
+    const line = document.createElement('div');
+    line.className = 'logLine ' + type;
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = 'Күн ' + S.day;
+    const m = document.createElement('span');
+    m.className = 'm';
+    m.textContent = msg;
+    line.appendChild(t);
+    line.appendChild(m);
+    el.log.appendChild(line);
+    el.log.scrollTop = el.log.scrollHeight;
+    // ограничим 200 строк
+    while (el.log.children.length > 200) el.log.removeChild(el.log.firstChild);
+  }
+
+  // ==================== ТОСТ ====================
+  let toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1600);
+  }
+
+  // ==================== ОБНОВЛЕНИЕ UI ====================
+  function updateUI() {
+    el.dayVal.textContent = S.day;
+
+    el.valWood.textContent = Math.round(S.wood);
+    el.valFood.textContent = Math.round(S.food);
+    el.valWarm.textContent = Math.round(S.warm);
+    el.valHealth.textContent = Math.round(S.health);
+
+    el.barWood.style.width = clamp(S.wood, 0, MAX) + '%';
+    el.barFood.style.width = clamp(S.food, 0, MAX) + '%';
+    el.barWarm.style.width = clamp(S.warm, 0, MAX) + '%';
+    el.barHealth.style.width = clamp(S.health, 0, MAX) + '%';
+
+    el.statWarm.classList.toggle('danger', S.warm < 25);
+    el.statHealth.classList.toggle('danger', S.health < 25);
+
+    // Огонь
+    el.fireGlow.classList.toggle('active', S.warm > 30 && S.wood > 0);
+
+    // Дом — визуально
+    const scale = [0.88, 1, 1.08, 1.16][S.houseLevel] || 0.88;
+    el.yurt.style.transform = 'translateX(-50%) scale(' + scale + ')';
+    el.yurt.style.filter = S.houseLevel > 0
+      ? 'drop-shadow(0 0 12px rgba(255,180,60,0.35))'
+      : 'none';
+
+    // Кнопки
+    btn.wood.disabled = S.over || S.energy < 10;
+    btn.hunt.disabled = S.over || S.energy < 20;
+    btn.build.disabled = S.over || S.wood < 30 || S.houseLevel >= 3;
+    btn.upgrade.disabled = S.over || S.houseLevel === 0 || S.houseLevel >= 3 || S.wood < 50;
+    btn.eat.disabled = S.over || S.food < 15 || S.health >= MAX;
+    btn.rest.disabled = S.over || S.food < 5 || S.energy >= MAX;
+
+    // Обновление текста кнопок "дом"
+    if (S.houseLevel >= 3) {
+      btn.build.querySelector('.aName').textContent = 'Дьиэ — бэлэм';
+    } else if (S.houseLevel === 0) {
+      btn.build.querySelector('.aName').textContent = 'Дьиэ тутуу';
+    } else {
+      btn.build.querySelector('.aName').textContent = 'Салаҕа тутуу';
+    }
+  }
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  // ==================== ДЕЙСТВИЯ ====================
+  function actWood() {
+    if (S.over || S.energy < 10) return;
+    S.energy -= 10;
+    const gain = 12 + Math.floor(Math.random() * 8); // 12–19
+    S.wood = clamp(S.wood + gain, 0, MAX);
+    S.totalWood += gain;
+    addLog('Тимир маһы кэртэ — +' + gain + ' мас.', 'good');
+    toast('🪓 +' + gain + ' мас');
+    afterAction();
+  }
+
+  function actHunt() {
+    if (S.over || S.energy < 20) return;
+    S.energy -= 20;
+    const roll = Math.random();
+    let gain, msg, type;
+    if (roll < 0.15) {
+      gain = 0;
+      msg = 'Булук сатаммата — кыыл көһөн хаалла.';
+      type = 'bad';
+    } else if (roll < 0.35) {
+      gain = 8 + Math.floor(Math.random() * 7);
+      msg = 'Кыра кыылы бултаата — +' + gain + ' ас.';
+      type = 'warn';
+    } else {
+      gain = 18 + Math.floor(Math.random() * 15);
+      msg = 'Булук сатаммыт — +' + gain + ' ас!';
+      type = 'good';
+    }
+    S.food = clamp(S.food + gain, 0, MAX);
+    S.totalFood += gain;
+    addLog(msg, type);
+    toast(gain > 0 ? '🏹 +' + gain + ' ас' : '🏹 Булук сатаммата');
+    afterAction();
+  }
+
+  function actBuild() {
+    if (S.over) return;
+    if (S.houseLevel === 0) {
+      if (S.wood < 30) { addLog('Маска тиийбэт — дьиэ тутуллубат.', 'bad'); toast('❌ Маска тиийбэт'); return; }
+      S.wood -= 30;
+      S.houseLevel = 1;
+      S.warm = clamp(S.warm + 30, 0, MAX);
+      addLog('Тимир балаҕаны тутта — дьиэ таһыма 1.', 'good');
+      toast('🏠 Дьиэ тутулунна!');
+    } else if (S.houseLevel < 3) {
+      if (S.wood < 30) { addLog('Маска тиийбэт.', 'bad'); toast('❌ Маска тиийбэт'); return; }
+      S.wood -= 30;
+      S.houseLevel++;
+      S.warm = clamp(S.warm + 20, 0, MAX);
+      addLog('Дьиэ кэҥээтэ — таһым ' + S.houseLevel + '.', 'good');
+      toast('🏠 Дьиэ кэҥээтэ! Таһым ' + S.houseLevel);
+    }
+    afterAction();
+  }
+
+  function actUpgrade() {
+    if (S.over) return;
+    if (S.houseLevel === 0) { addLog('Бастаан дьиэ тут.', 'bad'); return; }
+    if (S.houseLevel >= 3) { addLog('Дьиэҕэ салгыы тупсарыы суох.', 'info'); return; }
+    if (S.wood < 50) { addLog('50 мас наада.', 'bad'); toast('❌ 50 мас наада'); return; }
+    S.wood -= 50;
+    S.houseLevel++;
+    S.warm = clamp(S.warm + 50, 0, MAX);
+    addLog('Дьиэни улаханнык тупсарда — таһым ' + S.houseLevel + '!', 'good');
+    toast('🔨 Дьиэ тупсубут! Таһым ' + S.houseLevel);
+    afterAction();
+  }
+
+  function actEat() {
+    if (S.over || S.food < 15) return;
+    S.food -= 15;
+    const heal = 25 + Math.floor(Math.random() * 11);
+    S.health = clamp(S.health + heal, 0, MAX);
+    addLog('Тимир аһаата — +' + heal + ' дьылҕа.', 'good');
+    toast('🍲 +' + heal + ' дьылҕа');
+    afterAction();
+  }
+
+  function actRest() {
+    if (S.over || S.food < 5) return;
+    S.food -= 5;
+    const gain = 25 + Math.floor(Math.random() * 11);
+    S.energy = clamp(S.energy + gain, 0, MAX);
+    S.health = clamp(S.health + 3, 0, MAX);
+    addLog('Тимир сынньанна — +' + gain + ' күүс.', 'good');
+    toast('😴 +' + gain + ' күүс');
+    afterAction();
+  }
+
+  // ==================== КОНЕЦ ХОДА / КҮН ====================
+  function afterAction() {
+    if (S.over) return;
+    // Каждое действие = часть дня. Считаем: 4 действия = 1 день.
+    S._actions = (S._actions || 0) + 1;
+    if (S._actions >= 4) {
+      S._actions = 0;
+      nextDay();
+    }
+    updateUI();
+    checkDeath();
+  }
+
+  function nextDay() {
+    S.day++;
+
+    // Зима: тепло падает
+    let warmLoss = 22 + Math.floor(Math.random() * 10); // 22–31
+    if (S.houseLevel === 1) warmLoss -= 8;
+    else if (S.houseLevel === 2) warmLoss -= 14;
+    else if (S.houseLevel === 3) warmLoss -= 20;
+    warmLoss = Math.max(5, warmLoss);
+
+    S.warm = clamp(S.warm - warmLoss, 0, MAX);
+    addLog('🥶 Кыһын тымныыта — сылаас −' + warmLoss + '.', 'warn');
+
+    // Топка печи (автоматически сжигает дрова при необходимости)
+    if (S.wood > 0 && S.warm < 60) {
+      const need = Math.min(S.wood, Math.ceil((70 - S.warm) / 3));
+      if (need > 0) {
+        S.wood -= need;
+        S.warm = clamp(S.warm + need * 3, 0, MAX);
+        addLog('Уоту оттуу — мас −' + need + ', сылаас +' + (need * 3) + '.', 'info');
+      }
+    }
+
+    // Голод
+    if (S.food > 0) {
+      const eat = Math.min(S.food, 12);
+      S.food -= eat;
+      addLog('Ас астыырга — ' + eat + ' ас көмөтө.', 'info');
+    } else {
+      S.health = clamp(S.health - 15, 0, MAX);
+      addLog('Ас суох! Дьылҕа −15.', 'bad');
+    }
+
+    // Холод бьёт по здоровью
+    if (S.warm <= 0) {
+      S.health = clamp(S.health - 20, 0, MAX);
+      addLog('Тымныыттан дьылҕа −20!', 'bad');
+    } else if (S.warm < 20) {
+      S.health = clamp(S.health - 8, 0, MAX);
+      addLog('Сылаас тиийбэт — дьылҕа −8.', 'bad');
+    }
+
+    // Восстановление энергии
+    S.energy = clamp(S.energy + 30, 0, MAX);
+
+    updateUI();
+    checkDeath();
+
+    if (S.over) return;
+
+    // Победа
+    if (S.day > MAX_DAYS && !S.over) {
+      S.over = true;
+      S.win = true;
+      showOverlay(true);
+    }
+  }
+
+  function checkDeath() {
+    if (S.over) return;
+    if (S.health <= 0) {
+      S.over = true;
+      S.win = false;
+      addLog('Тимир кыһынна өлөн хаалла...', 'bad');
+      showOverlay(false);
+    }
+  }
+
+  // ==================== ОВЕРЛЕЙ ====================
+  function showOverlay(win) {
+    el.overlay.classList.remove('hidden');
+    el.overlay.classList.toggle('win', win);
+    el.overlay.classList.toggle('lose', !win);
+
+    if (win) {
+      el.ovTitle.textContent = '🎉 Тимир кыһынтан таҕыста!';
+      el.ovText.textContent = 'Тимир 15 күннээх кыһыҥҥы тымныыны тулуйан, дьиэтин тупсаран, аһылыгын булан — олоҕун уһуннаран, дьиэтигэр тимирдэ. Олох кыайда!';
+    } else {
+      el.ovTitle.textContent = '💀 Кыһын кыайда...';
+      el.ovText.textContent = 'Тимир кыһыҥҥы тымныыны тулуйбата. Сылаас, ас уонна күүс тиийбэтэҕэ. Саҥаттан оонньоон — бу сырыыга кыай!';
+    }
+
+    el.ovDays.textContent = S.day - 1;
+    el.ovWood.textContent = S.totalWood;
+    el.ovFood.textContent = S.totalFood;
+    el.ovHouse.textContent = S.houseLevel;
+  }
+
+  // ==================== СТАРТ ====================
+  function startGame() {
+    S = newState();
+    S._actions = 0;
+    el.log.innerHTML = '';
+    el.overlay.classList.add('hidden');
+    addLog('Тимир кыһыҥҥы олоҕун саҕалаата. Күн 1.', 'info');
+    addLog('Дьиэ суох, мас 20, ас 20. Кыһын уһун...', 'warn');
+    updateUI();
+  }
+
+  // ==================== ПРИВЯЗКА ====================
+  btn.wood.addEventListener('click', actWood);
+  btn.hunt.addEventListener('click', actHunt);
+  btn.build.addEventListener('click', actBuild);
+  btn.upgrade.addEventListener('click', actUpgrade);
+  btn.eat.addEventListener('click', actEat);
+  btn.rest.addEventListener('click', actRest);
+  el.ovBtn.addEventListener('click', startGame);
+
+  // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+  initSnow();
+  startGame();
+
+})();
+</script>
+</body>
+</html>
